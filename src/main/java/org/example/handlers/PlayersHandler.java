@@ -101,6 +101,7 @@ public class PlayersHandler implements HttpHandler {
             if(player.getItems() != null) {
                 for(Item item : player.getItems()) {
                     item.setPlayer(player);
+                    item.setForSale(false);
                     Set<Category> categories = item.getCategories();
                     for(var category : categories) {
                         category.addItem(item);

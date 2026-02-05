@@ -1,9 +1,10 @@
 package org.example.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import org.hibernate.annotations.BatchSize;
-
+import org.example.tools.Views;
 import java.util.List;
 
 
@@ -32,6 +33,7 @@ public class Player {
             mappedBy = "player",
             cascade = CascadeType.ALL)
     @BatchSize(size = 10)
+    @JsonView({Views.ForGettingItems.class, Views.ForGettingCategories.class})
     private List<Item> items;
 
     public int getId() {

@@ -8,6 +8,8 @@
         <class>org.example.entity.PlayerProfile</class>
         <class>org.example.entity.Category</class>
         <class>org.example.entity.Item</class>
+        <class>org.example.entity.Lot</class>
+        <class>org.example.entity.Bid</class>
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5433/postgres"/>

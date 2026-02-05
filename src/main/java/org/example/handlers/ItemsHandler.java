@@ -10,7 +10,6 @@ import org.example.dto.OneItemToPresent;
 import org.example.entity.Item;
 import org.example.tools.HibernateUtil;
 import org.example.tools.Views;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
@@ -72,7 +71,7 @@ public class ItemsHandler implements HttpHandler {
                     "left join fetch i.categories", Item.class).getResultList();
 
             return items.stream().map(i -> new ItemsToPresent(i.getId(), i.getName(), i.getRarity(),
-                    i.getPlayer().getId(), i.getCategories())).toList();
+                    i.getPlayer().getId(), i.isForSale(), i.getCategories())).toList();
 
         }
     }
@@ -100,7 +99,7 @@ public class ItemsHandler implements HttpHandler {
                     .orElse(null);
             if(item != null) {
                 return Optional.of(new OneItemToPresent(item.getId(), item.getName(), item.getRarity(),
-                        item.getPlayer().getId(), item.getCategories()));
+                        item.getPlayer().getId(), item.isForSale(), item.getCategories()));
             }
             return Optional.empty();
         }
