@@ -32,7 +32,7 @@ public class Item {
             inverseJoinColumns = @JoinColumn(name="category_id")
     )
     @BatchSize(size = 10)
-    @JsonView({Views.ForGettingCategories.class, Views.ForGettingItems.class})
+    @JsonView({Views.ForGettingCategories.class})
     private Set<Category> categories;
 
     private Boolean isForSale;

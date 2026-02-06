@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import org.example.dto.ItemsToPresent;
 import org.example.dto.OneItemToPresent;
 import org.example.entity.Item;
@@ -65,13 +66,23 @@ public class ItemsHandler implements HttpHandler {
 
     private List<ItemsToPresent> getItems() {
         try(EntityManager entityManager = HibernateUtil.getEntityManager()) {
-            List<Item> items = entityManager.createQuery(
-                    "select i from Item i " +
-                    "left join fetch i.player " +
-                    "left join fetch i.categories", Item.class).getResultList();
+            EntityTransaction transaction = entityManager.getTransaction();
+            try {
+                transaction.begin();
+                List<Item> items = entityManager.createQuery(
+                        "select i from Item i " +
+                                "left join fetch i.player " +
+                                "left join fetch i.categories", Item.class).getResultList();
+                transaction.commit();
 
-            return items.stream().map(i -> new ItemsToPresent(i.getId(), i.getName(), i.getRarity(),
-                    i.getPlayer().getId(), i.isForSale(), i.getCategories())).toList();
+                return items.stream().map(i -> new ItemsToPresent(i.getId(), i.getName(), i.getRarity(),
+                        i.getPlayer().getId(), i.isForSale(), i.getCategories())).toList();
+
+            } catch (Exception e) {
+                if(transaction.isActive()) transaction.rollback();
+                e.printStackTrace();
+                throw new RuntimeException(e);
+            }
 
         }
     }

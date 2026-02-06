@@ -7,8 +7,11 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
+import org.example.dto.BidToPresent;
 import org.example.dto.LotToPersist;
+import org.example.dto.LotToPresent;
 import org.example.entity.Item;
 import org.example.entity.Lot;
 import org.example.entity.Player;
@@ -18,7 +21,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -62,32 +67,32 @@ public class LotsHandler implements HttpHandler {
         }
     }
 
-    private List<Lot> getLots() {
+    private List<LotToPresent> getLots() {
         try(EntityManager entityManager = HibernateUtil.getEntityManager()) {
+            entityManager.getTransaction().begin();
             String query = "select l from Lot l " +
                     "left join fetch l.item " +
-                    "left join fetch l.seller s " +
-                    "left join fetch l.currentBuyer " +
-                    "left join fetch s.profile";
+                    "left join fetch l.seller " +
+                    "left join fetch l.currentBuyer";
 
             List<Lot> lots = entityManager.createQuery(query, Lot.class).getResultList();
-            if(lots != null) {
-                for(var lot : lots) {
-                    lot.getBids().size();
-                }
-            }
+            List<LotToPresent> lotsToPresent = new ArrayList<>();
             for(var lot : lots) {
-                lot.getItem().getCategories().size();
+                Integer buyerId = lot.getCurrentBuyer() == null ? null : lot.getCurrentBuyer().getId();
+                LotToPresent lotToPresent = new LotToPresent(
+                        lot.getId(), lot.getCurrentPrice(), buyerId,
+                        lot.getExpirationDate(), lot.getSeller().getId(),
+                        lot.getBids().stream().map(bid -> new BidToPresent(
+                                bid.getId(), bid.getAmount(), bid.getBuyer().getId())).toList());
+                lotsToPresent.add(lotToPresent);
             }
-
-//            entityManager.getTransaction().begin();
-//            Lot lot = entityManager.find(Lot.class, 11);
-//            entityManager.remove(lot);
-//            Player player = entityManager.find(Player.class, 7);
+//            Player player = entityManager.find(Player.class, 11);
 //            entityManager.remove(player);
-//            entityManager.getTransaction().commit();
-
-            return lots;
+//
+//            Lot removerLot = lots.getFirst();
+//            entityManager.remove(removerLot);
+            entityManager.getTransaction().commit();
+            return lotsToPresent;
         }
     }
 
@@ -131,25 +136,30 @@ public class LotsHandler implements HttpHandler {
         @Override
         public void run() {
             try (EntityManager entityManager = HibernateUtil.getEntityManager()) {
-                entityManager.getTransaction().begin();
-
-                Lot lot = entityManager.find(Lot.class, lotId);
-                Item item = lot.getItem();
-                Player buyer = lot.getCurrentBuyer();
-                Player seller = lot.getSeller();
-                if(lot.getCurrentBuyer() == null) {
-                    item.setPlayer(seller);
-                    seller.getItems().add(item);
-                } else {
-                    seller.setGold(seller.getGold() + lot.getCurrentPrice());
-                    item.setPlayer(buyer);
-                    buyer.getItems().add(item);
+                EntityTransaction transaction = entityManager.getTransaction();
+                try {
+                    transaction.begin();
+                    Lot lot = entityManager.find(Lot.class, lotId, LockModeType.PESSIMISTIC_WRITE);
+                    Item item = lot.getItem();
+                    Player buyer = lot.getCurrentBuyer();
+                    Player seller = lot.getSeller();
+                    if(lot.getCurrentBuyer() == null) {
+                        item.setPlayer(seller);
+                        seller.getItems().add(item);
+                    } else {
+                        seller.setGold(seller.getGold() + lot.getCurrentPrice());
+                        item.setPlayer(buyer);
+                        buyer.getItems().add(item);
+                    }
+                    entityManager.remove(lot);
+                    item.setForSale(false);
+                    transaction.commit();
+                } catch (Exception e) {
+                    if(transaction.isActive()) {
+                        transaction.rollback();
+                        // вернуть деньги 
+                    }
                 }
-                entityManager.remove(lot);
-
-                entityManager.flush();
-
-                entityManager.getTransaction().commit();
             }
         }
     }

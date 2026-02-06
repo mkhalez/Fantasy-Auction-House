@@ -16,7 +16,7 @@ public class Lot {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime expirationDate;
 
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(
             name = "item_id",
             referencedColumnName = "id",
@@ -24,7 +24,7 @@ public class Lot {
     )
     private Item item;
 
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(
             name = "seller_id",
             referencedColumnName = "id",
@@ -32,7 +32,7 @@ public class Lot {
     )
     private Player seller;
 
-    @OneToMany(mappedBy = "lot")
+    @OneToMany(mappedBy = "lot", cascade = CascadeType.ALL)
     @BatchSize(size = 10)
     private List<Bid> bids;
 
@@ -109,5 +109,9 @@ public class Lot {
 
     public void setCurrentBuyer(Player currentBuyer) {
         this.currentBuyer = currentBuyer;
+    }
+
+    public void addBid(Bid newBid) {
+        bids.add(newBid);
     }
 }

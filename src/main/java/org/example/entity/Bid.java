@@ -11,19 +11,60 @@ public class Bid {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
     private int amount;
-    private LocalDateTime timestamp;
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(
             name = "buyer_id",
             referencedColumnName = "id",
             nullable = false
     )
     private Player buyer;
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(
             name = "lot_id",
             referencedColumnName = "id",
             nullable = false
     )
     private Lot lot;
+
+    public Bid(int id, int amount, Player buyer, Lot lot) {
+        this.id = id;
+        this.amount = amount;
+        this.buyer = buyer;
+        this.lot = lot;
+    }
+
+    public Bid() {}
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getAmount() {
+        return amount;
+    }
+
+    public void setAmount(int amount) {
+        this.amount = amount;
+    }
+
+    public Player getBuyer() {
+        return buyer;
+    }
+
+    public void setBuyer(Player buyer) {
+        this.buyer = buyer;
+    }
+
+    public Lot getLot() {
+        return lot;
+    }
+
+    public void setLot(Lot lot) {
+        this.lot = lot;
+    }
+
 }

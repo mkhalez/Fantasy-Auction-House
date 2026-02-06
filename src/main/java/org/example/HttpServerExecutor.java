@@ -1,10 +1,7 @@
 package org.example;
 
 import com.sun.net.httpserver.HttpServer;
-import org.example.handlers.CategoriesHandler;
-import org.example.handlers.ItemsHandler;
-import org.example.handlers.LotsHandler;
-import org.example.handlers.PlayersHandler;
+import org.example.handlers.*;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -16,6 +13,7 @@ public class HttpServerExecutor {
         server.createContext("/items", new ItemsHandler());
         server.createContext("/categories", new CategoriesHandler());
         server.createContext("/lots", new LotsHandler());
+        server.createContext("/bids", new BidsHandler());
 
         server.start();
     }
