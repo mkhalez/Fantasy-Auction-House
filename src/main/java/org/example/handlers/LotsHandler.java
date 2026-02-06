@@ -80,7 +80,7 @@ public class LotsHandler implements HttpHandler {
             for(var lot : lots) {
                 Integer buyerId = lot.getCurrentBuyer() == null ? null : lot.getCurrentBuyer().getId();
                 LotToPresent lotToPresent = new LotToPresent(
-                        lot.getId(), lot.getCurrentPrice(), buyerId,
+                        lot.getId(), lot.getCurrentPrice(), lot.getItem().getId(), buyerId,
                         lot.getExpirationDate(), lot.getSeller().getId(),
                         lot.getBids().stream().map(bid -> new BidToPresent(
                                 bid.getId(), bid.getAmount(), bid.getBuyer().getId())).toList());
@@ -117,7 +117,7 @@ public class LotsHandler implements HttpHandler {
 
             long delay = ChronoUnit.NANOS.between(LocalDateTime.now(), lot.getExpirationDate());
             if(delay < 0) {
-                throw new RuntimeException();
+                return false;
             }
 
             scheduledExecutor.schedule(new ChangeOwner(lot.getId()), delay, TimeUnit.NANOSECONDS);
@@ -153,12 +153,34 @@ public class LotsHandler implements HttpHandler {
                     }
                     entityManager.remove(lot);
                     item.setForSale(false);
+                    if(!item.isForSale()) throw new RuntimeException();
+
                     transaction.commit();
                 } catch (Exception e) {
                     if(transaction.isActive()) {
                         transaction.rollback();
-                        // вернуть деньги 
+                        fullRollback(lotId);
                     }
+                }
+            }
+        }
+
+        public void fullRollback(int LotId) {
+            try (EntityManager entityManager = HibernateUtil.getEntityManager()) {
+                EntityTransaction transaction = entityManager.getTransaction();
+                try {
+                    transaction.begin();
+                    Lot lot = entityManager.find(Lot.class, lotId);
+                    Player seller = lot.getSeller();
+                    Player buyer = lot.getCurrentBuyer();
+
+                    seller.getItems().add(lot.getItem());
+                    lot.getItem().setPlayer(seller);
+                    lot.getItem().setForSale(false);
+                    buyer.setGold(buyer.getGold() + lot.getCurrentPrice());
+                    transaction.commit();
+                } catch (Exception e) {
+                    if(transaction.isActive()) transaction.rollback();
                 }
             }
         }

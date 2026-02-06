@@ -9,6 +9,8 @@ import jakarta.persistence.EntityTransaction;
 import org.example.dto.ItemsToPresent;
 import org.example.dto.OneItemToPresent;
 import org.example.entity.Item;
+import org.example.entity.Lot;
+import org.example.entity.Player;
 import org.example.tools.HibernateUtil;
 import org.example.tools.Views;
 import java.io.IOException;
